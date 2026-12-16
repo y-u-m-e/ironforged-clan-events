@@ -200,10 +200,28 @@ public class EventTeamSyncService
         JsonArray teams = root.has("teams") && root.get("teams").isJsonArray()
             ? root.getAsJsonArray("teams")
             : null;
-        if (teams == null || teams.size() == 0)
+        if (teams == null)
         {
-            lastStatus = "Team sync: API returned no teams";
+            lastStatus = "Team sync failed: no teams in payload";
             return false;
+        }
+        if (teams.size() == 0)
+        {
+            // The API's answer is the roster: staff removed the teams, the season ended, or the
+            // event ID is wrong. Clear what an earlier sync stored so stale badges go away.
+            applying = true;
+            try
+            {
+                clearRoster();
+            }
+            finally
+            {
+                applying = false;
+            }
+            eventName = text(root, "event_name");
+            rosterUpdatedAt = "";
+            lastStatus = "No teams for this event ID";
+            return true;
         }
 
         List<SyncedTeam> syncedTeams = new ArrayList<>();
@@ -333,6 +351,17 @@ public class EventTeamSyncService
         }
 
         return bySlot.size();
+    }
+
+    /** Removes every slot's names and label and the team count, back to an empty roster. */
+    private void clearRoster()
+    {
+        configManager.unsetConfiguration(IronforgedClanEventsConfig.CONFIG_GROUP, "teamCount");
+        for (int slot = 1; slot <= EventTeamService.MAX_TEAMS; slot++)
+        {
+            configManager.unsetConfiguration(IronforgedClanEventsConfig.CONFIG_GROUP, EventTeamService.teamNamesKey(slot));
+            configManager.unsetConfiguration(IronforgedClanEventsConfig.CONFIG_GROUP, EventTeamService.teamLabelKey(slot));
+        }
     }
 
     /**
