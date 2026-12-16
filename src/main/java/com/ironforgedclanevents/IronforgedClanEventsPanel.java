@@ -7,12 +7,12 @@ import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.PluginPanel;
 import net.runelite.client.util.LinkBrowser;
 import net.runelite.client.util.Text;
+import org.apache.commons.text.StringEscapeUtils;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
-import javax.swing.plaf.basic.BasicHTML;
 import java.awt.*;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
@@ -248,7 +248,7 @@ public class IronforgedClanEventsPanel extends PluginPanel
         heading.setAlignmentX(Component.LEFT_ALIGNMENT);
         card.add(heading);
 
-        myTeamEventLabel = new JLabel(" ");
+        myTeamEventLabel = plain(new JLabel(" "));
         myTeamEventLabel.setFont(FontManager.getRunescapeSmallFont());
         myTeamEventLabel.setForeground(MUTED_TEXT);
         myTeamEventLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -268,7 +268,7 @@ public class IronforgedClanEventsPanel extends PluginPanel
         myTeamMembers.setAlignmentX(Component.LEFT_ALIGNMENT);
         card.add(myTeamMembers);
 
-        myTeamFooterLabel = new JLabel(" ");
+        myTeamFooterLabel = plain(new JLabel(" "));
         myTeamFooterLabel.setFont(FontManager.getRunescapeSmallFont());
         myTeamFooterLabel.setForeground(MUTED_TEXT);
         myTeamFooterLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -356,7 +356,7 @@ public class IronforgedClanEventsPanel extends PluginPanel
             }
             BufferedImage badge = eventTeamService.paletteBadge(eventTeamService.teamPalette(myTeam));
             myTeamTitleLabel.setIcon(badge == null ? null : new ImageIcon(badge));
-            myTeamTitleLabel.setText(teamTitle(myTeam) + " \u00b7 " + online + "/" + members.size() + " online");
+            myTeamTitleLabel.setText("<html>" + escapeHtml(teamTitle(myTeam)) + " \u00b7 " + online + "/" + members.size() + " online</html>");
         }
 
         myTeamMembers.revalidate();
@@ -365,7 +365,7 @@ public class IronforgedClanEventsPanel extends PluginPanel
 
     private JLabel createMemberRow(String name, boolean online, boolean isMe)
     {
-        JLabel row = new JLabel("\u25cf " + name + (isMe ? " (you)" : ""));
+        JLabel row = plain(new JLabel("\u25cf " + name + (isMe ? " (you)" : "")));
         row.setFont(FontManager.getRunescapeSmallFont());
         row.setForeground(online ? TONE_LIVE[0] : MUTED_TEXT);
         row.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -483,7 +483,7 @@ public class IronforgedClanEventsPanel extends PluginPanel
         // Sync button and status stay visible under the header even while the section is collapsed.
         section.add(syncRow, 1);
 
-        teamsSyncLabel = new JLabel(" ");
+        teamsSyncLabel = plain(new JLabel(" "));
         teamsSyncLabel.setFont(FontManager.getRunescapeSmallFont());
         teamsSyncLabel.setForeground(SECONDARY_TEXT);
         teamsSyncLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -725,7 +725,7 @@ public class IronforgedClanEventsPanel extends PluginPanel
 
         JPanel header = new JPanel(new BorderLayout(6, 0));
         header.setOpaque(false);
-        JLabel label = new JLabel();
+        JLabel label = plain(new JLabel());
         label.setFont(FontManager.getRunescapeBoldFont());
         label.setForeground(TEXT_COLOR);
         header.add(label, BorderLayout.CENTER);
@@ -1239,7 +1239,7 @@ public class IronforgedClanEventsPanel extends PluginPanel
         calIcon.setMinimumSize(new Dimension(11, 12));
         dateBlock.add(calIcon, BorderLayout.WEST);
 
-        JLabel titleLabel = new JLabel(plainLabelText(title));
+        JLabel titleLabel = plain(new JLabel(title));
         titleLabel.setFont(FontManager.getRunescapeBoldFont());
         titleLabel.setForeground(dateColor);
         titleLabel.setBorder(new EmptyBorder(1, 0, 3, 0));
@@ -1473,10 +1473,10 @@ public class IronforgedClanEventsPanel extends PluginPanel
             displayName = displayName.substring(0, maxChars) + "…";
         }
 
-        JLabel nameLabel = new JLabel(plainLabelText(displayName));
+        JLabel nameLabel = plain(new JLabel(displayName));
         nameLabel.setFont(FontManager.getRunescapeBoldFont());
         nameLabel.setForeground(accent);
-        nameLabel.setToolTipText(plainLabelText(name));
+        nameLabel.setToolTipText(htmlTooltip(name));
         nameRow.add(nameLabel, BorderLayout.CENTER);
 
         JLabel chevron = new JLabel("›");
@@ -1485,7 +1485,7 @@ public class IronforgedClanEventsPanel extends PluginPanel
         nameRow.add(chevron, BorderLayout.EAST);
         body.add(nameRow);
 
-        JLabel metaLabel = new JLabel(plainLabelText(event.getTimelineMetaLine()));
+        JLabel metaLabel = plain(new JLabel(event.getTimelineMetaLine()));
         metaLabel.setFont(FontManager.getRunescapeSmallFont());
         metaLabel.setForeground(tone == EventTone.PAST ? MUTED_TEXT
             : (isHappening || isNext || isImminent) ? SECONDARY_TEXT
@@ -1496,7 +1496,7 @@ public class IronforgedClanEventsPanel extends PluginPanel
         String host = event.getHost();
         if (host != null && !host.trim().isEmpty() && (isHappening || isNext))
         {
-            JLabel hostPeek = new JLabel(plainLabelText(host.trim()));
+            JLabel hostPeek = plain(new JLabel(host.trim()));
             hostPeek.setFont(FontManager.getRunescapeSmallFont());
             hostPeek.setForeground(MUTED_TEXT);
             hostPeek.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -1627,7 +1627,7 @@ public class IronforgedClanEventsPanel extends PluginPanel
 
         Window owner = SwingUtilities.getWindowAncestor(this);
         String name = event.getName() == null ? "Untitled" : event.getName();
-        JDialog dialog = new JDialog(owner, plainLabelText(name), Dialog.ModalityType.MODELESS);
+        JDialog dialog = new JDialog(owner, name, Dialog.ModalityType.MODELESS);
         dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
 
         // The hero is the one thing the list row can't show at a glance: how long until it starts.
@@ -1642,7 +1642,7 @@ public class IronforgedClanEventsPanel extends PluginPanel
             BorderFactory.createMatteBorder(4, 0, 0, 0, accent),
             new EmptyBorder(12, 14, 12, 14)));
 
-        JLabel heroLabel = new JLabel(plainLabelText(hero));
+        JLabel heroLabel = plain(new JLabel(hero));
         heroLabel.setFont(FontManager.getRunescapeBoldFont().deriveFont(24f));
         heroLabel.setForeground(accent);
         heroLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -1657,10 +1657,10 @@ public class IronforgedClanEventsPanel extends PluginPanel
         band.add(title);
         band.add(Box.createVerticalStrut(6));
 
-        JLabel day = detailLine(plainLabelText(event.getDayBlockHeader()));
+        JLabel day = detailLine(event.getDayBlockHeader());
         day.setForeground(TEXT_COLOR);
         band.add(day);
-        band.add(detailLine(plainLabelText(time)));
+        band.add(detailLine(time));
 
         JPanel body = new JPanel();
         body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
@@ -1734,7 +1734,7 @@ public class IronforgedClanEventsPanel extends PluginPanel
         dialog.setResizable(false);
         dialog.setLocationRelativeTo(this);
         // Keep the countdown live while the window is open; the text is minute-granular.
-        javax.swing.Timer tick = new javax.swing.Timer(30_000, e -> heroLabel.setText(plainLabelText(heroText(event))));
+        javax.swing.Timer tick = new javax.swing.Timer(30_000, e -> heroLabel.setText(heroText(event)));
         tick.start();
         dialog.addWindowListener(new java.awt.event.WindowAdapter()
         {
@@ -1769,10 +1769,10 @@ public class IronforgedClanEventsPanel extends PluginPanel
         l.setFont(FontManager.getRunescapeSmallFont());
         l.setForeground(MUTED_TEXT);
         // Two tiles share ~280px; clip long values (full text on hover) so the window doesn't widen.
-        JLabel v = new JLabel(plainLabelText(value.length() > 20 ? value.substring(0, 19) + "…" : value));
+        JLabel v = plain(new JLabel(value.length() > 20 ? value.substring(0, 19) + "…" : value));
         v.setFont(FontManager.getRunescapeFont());
         v.setForeground(TEXT_COLOR);
-        v.setToolTipText(plainLabelText(value));
+        v.setToolTipText(htmlTooltip(value));
         tile.add(l);
         tile.add(v);
         return tile;
@@ -1831,7 +1831,7 @@ public class IronforgedClanEventsPanel extends PluginPanel
 
     private JLabel detailLine(String text)
     {
-        JLabel label = new JLabel(text);
+        JLabel label = plain(new JLabel(text));
         label.setFont(FontManager.getRunescapeSmallFont());
         label.setForeground(SECONDARY_TEXT);
         label.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -1877,30 +1877,26 @@ public class IronforgedClanEventsPanel extends PluginPanel
         });
     }
 
-    /**
-     * API strings starting with {@code <html>} would be rendered as HTML by Swing;
-     * a leading space disables that.
-     */
-    private static String plainLabelText(String text)
+    /** Stops Swing rendering the label's text as HTML; every label that can show text from the API or a roster uses it. */
+    private static JLabel plain(JLabel label)
     {
-        if (text == null)
-        {
-            return "";
-        }
-        return BasicHTML.isHTMLString(text) ? " " + text : text;
+        label.putClientProperty("html.disable", Boolean.TRUE);
+        return label;
     }
 
-    private String escapeHtml(String text)
+    /** Tooltips render HTML from their own text, so API text goes in escaped. */
+    private static String htmlTooltip(String text)
+    {
+        return "<html>" + escapeHtml(text) + "</html>";
+    }
+
+    /** Escapes text for inside a Swing HTML string; newlines become line breaks. */
+    private static String escapeHtml(String text)
     {
         if (text == null)
         {
             return "";
         }
-        return text
-            .replace("&", "&amp;")
-            .replace("<", "&lt;")
-            .replace(">", "&gt;")
-            .replace("\"", "&quot;")
-            .replace("\n", "<br>");
+        return StringEscapeUtils.escapeHtml4(text).replace("\n", "<br>");
     }
 }

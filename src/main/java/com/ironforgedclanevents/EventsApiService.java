@@ -11,6 +11,7 @@ import okhttp3.Callback;
 import okhttp3.Call;
 import okhttp3.Request;
 import okhttp3.Response;
+import org.apache.commons.text.StringEscapeUtils;
 
 import javax.inject.Inject;
 import javax.inject.Singleton;
@@ -278,10 +279,7 @@ public class EventsApiService
 
     private static String escape(String value)
     {
-        return value
-            .replace("&", "&amp;")
-            .replace("<", "&lt;")
-            .replace(">", "&gt;");
+        return StringEscapeUtils.escapeHtml4(value);
     }
 
     private static final class HealthPayload
