@@ -117,7 +117,7 @@ public interface IronforgedClanEventsConfig extends Config
         name = "Show event passphrase",
         description = "Draw the Seasonal Event Passphrase you enter below on the game screen (drag to reposition)",
         section = overlaySection,
-        position = 3
+        position = 4
     )
     default boolean showSeasonalEventPassphrase()
     {
@@ -129,7 +129,7 @@ public interface IronforgedClanEventsConfig extends Config
         name = "Seasonal Event Passphrase",
         description = "The passphrase staff announce for this season, shown on the passphrase overlay",
         section = overlaySection,
-        position = 4
+        position = 5
     )
     default String seasonalEventPassphrase()
     {
@@ -141,7 +141,7 @@ public interface IronforgedClanEventsConfig extends Config
         name = "Show Date & Time",
         description = "Show the current local date and time beside the Seasonal Event Passphrase",
         section = overlaySection,
-        position = 5
+        position = 6
     )
     default boolean showSeasonalEventDateTime()
     {
@@ -153,7 +153,7 @@ public interface IronforgedClanEventsConfig extends Config
         name = "Passphrase Color",
         description = "Color of the Seasonal Event Passphrase text",
         section = overlaySection,
-        position = 6
+        position = 7
     )
     default Color seasonalEventPassphraseColor()
     {
@@ -165,7 +165,7 @@ public interface IronforgedClanEventsConfig extends Config
         name = "Date & Time Color",
         description = "Color of the date and time text",
         section = overlaySection,
-        position = 7
+        position = 8
     )
     default Color seasonalEventDateTimeColor()
     {
@@ -177,7 +177,7 @@ public interface IronforgedClanEventsConfig extends Config
         name = "Background Color",
         description = "Background color behind the Seasonal Event Passphrase",
         section = overlaySection,
-        position = 8
+        position = 9
     )
     default Color seasonalEventPassphraseBackgroundColor()
     {
@@ -254,6 +254,18 @@ public interface IronforgedClanEventsConfig extends Config
     }
 
     @ConfigItem(
+        keyName = "nextEventShowInInstances",
+        name = "Show in instances",
+        description = "Show the next event overlay inside instances (raids, most bosses, your house). Turn off to hide it there",
+        section = overlaySection,
+        position = 3
+    )
+    default boolean nextEventShowInInstances()
+    {
+        return true;
+    }
+
+    @ConfigItem(
         keyName = "maxEventsShown",
         name = "Max Events Shown",
         description = "Maximum number of events to show in the panel (scroll for more)",
@@ -274,6 +286,18 @@ public interface IronforgedClanEventsConfig extends Config
         position = 2
     )
     default boolean showPastEvents()
+    {
+        return false;
+    }
+
+    @ConfigItem(
+        keyName = "use24HourClock",
+        name = "24-hour clock",
+        description = "Show times as 18:00 instead of 6:00 PM, in the panel and the passphrase overlay's date and time",
+        section = panelSection,
+        position = 3
+    )
+    default boolean use24HourClock()
     {
         return false;
     }

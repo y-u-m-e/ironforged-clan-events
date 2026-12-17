@@ -30,10 +30,12 @@ Only the **Iron Forged API** section contacts `https://api.ironforged.gg`. Its t
 
 Under **Overlays** in settings:
 
-- **Show next event overlay**, **Next event style** (Compact or Verbose) and **Show SOTW/BOTW**. Needs **Load clan events**.
+- **Show next event overlay**, **Next event style** (Compact or Verbose), **Show SOTW/BOTW** and **Show in instances** (turn off to hide it in raids, bosses and your house). Needs **Load clan events**. Its background follows RuneLite's **Overlay Color** setting.
 - **Show event passphrase** and the **Seasonal Event Passphrase** text. Nothing is fetched. Optional local date and time, and colours for each.
 
 Drag either box to move it; resize it and the text wraps.
+
+Times show as 6:00 PM by default. **24-hour clock**, under **Panel**, switches the panel and the passphrase date to 18:00.
 
 ---
 

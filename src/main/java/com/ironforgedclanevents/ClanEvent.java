@@ -28,7 +28,8 @@ public class ClanEvent implements Comparable<ClanEvent>
     private String url;                  // Link to more info / signup
     /** Full UTC end instant when provided by the API (preferred over endTime alone). */
     private LocalDateTime endDateTime;
-    private static final DateTimeFormatter TIME_ONLY = DateTimeFormatter.ofPattern("h:mm a");
+    private static final DateTimeFormatter TIME_12H = DateTimeFormatter.ofPattern("h:mm a");
+    private static final DateTimeFormatter TIME_24H = DateTimeFormatter.ofPattern("HH:mm");
     private static final DateTimeFormatter DAY_BLOCK_FORMAT = DateTimeFormatter.ofPattern("EEE MMM d");
     
     private static final ZoneId UTC = ZoneId.of("UTC");
@@ -134,7 +135,7 @@ public class ClanEvent implements Comparable<ClanEvent>
      * Timeline meta line: "18:00 – 19:00 · in 2h 33m" / "15:00 · passed".
      * Weekly SOTW/BOTW span a full week from start.
      */
-    public String getTimelineMetaLine()
+    public String getTimelineMetaLine(boolean use24Hour)
     {
         if (isWeeklySpotlight())
         {
@@ -149,7 +150,7 @@ public class ClanEvent implements Comparable<ClanEvent>
             return "all week · ended";
         }
 
-        String time = getTimeRange().replace(" - ", " – ");
+        String time = getTimeRange(use24Hour).replace(" - ", " – ");
         if (isHappeningNow())
         {
             return time + " · now";
@@ -242,19 +243,20 @@ public class ClanEvent implements Comparable<ClanEvent>
      * Returns the time range in the user's local timezone (e.g. "1:00 PM – 2:00 PM PDT").
      * API times are stored as UTC and converted here.
      */
-    public String getTimeRange()
+    public String getTimeRange(boolean use24Hour)
     {
+        DateTimeFormatter clock = use24Hour ? TIME_24H : TIME_12H;
         java.time.ZonedDateTime start = getStartZoned();
         if (start == null)
         {
             return "TBD";
         }
-        String startStr = start.format(TIME_ONLY);
+        String startStr = start.format(clock);
         java.time.ZonedDateTime end = getEndZoned();
         String zone = start.format(ZONE_ABBR);
         if (end != null)
         {
-            return startStr + " – " + end.format(TIME_ONLY) + " " + zone;
+            return startStr + " – " + end.format(clock) + " " + zone;
         }
         return startStr + " " + zone;
     }

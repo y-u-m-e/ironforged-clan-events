@@ -1,5 +1,7 @@
 package com.ironforgedclanevents;
 
+import net.runelite.api.Client;
+import net.runelite.api.WorldView;
 import net.runelite.client.ui.overlay.OverlayPanel;
 import net.runelite.client.ui.overlay.OverlayPosition;
 import net.runelite.client.ui.overlay.components.ComponentConstants;
@@ -20,13 +22,13 @@ import java.util.List;
  */
 public class NextEventOverlay extends OverlayPanel
 {
-    private static final Color BACKGROUND = new Color(30, 30, 30, 200);
     private static final Color TEXT = Color.WHITE;
     private static final Color ACCENT = new Color(255, 200, 0);
     private static final Color IMMINENT = new Color(255, 100, 100);
     private static final Color ACTIVE = new Color(100, 255, 100);
     private static final long REBUILD_MS = 1000;
 
+    private final Client client;
     private final IronforgedClanEventsConfig config;
     private final EventsApiService eventsApiService;
     // One instance: OverlayPanel clears its children every frame.
@@ -37,8 +39,9 @@ public class NextEventOverlay extends OverlayPanel
     private IronforgedClanEventsConfig.NextEventStyle builtStyle;
     private int widestLine = -1;
 
-    public NextEventOverlay(IronforgedClanEventsConfig config, EventsApiService eventsApiService)
+    public NextEventOverlay(Client client, IronforgedClanEventsConfig config, EventsApiService eventsApiService)
     {
+        this.client = client;
         this.config = config;
         this.eventsApiService = eventsApiService;
         setPosition(OverlayPosition.TOP_LEFT);
@@ -131,6 +134,14 @@ public class NextEventOverlay extends OverlayPanel
         {
             return null;
         }
+        if (!config.nextEventShowInInstances())
+        {
+            WorldView worldView = client.getTopLevelWorldView();
+            if (worldView != null && worldView.isInstance())
+            {
+                return null;
+            }
+        }
 
         // The countdown is minute-granular; rebuilding once a second keeps the frame cheap.
         // A settings change rebuilds at once so switching style or SOTW/BOTW feels instant.
@@ -157,7 +168,6 @@ public class NextEventOverlay extends OverlayPanel
         text.setSegments(segments);
 
         panelComponent.getChildren().clear();
-        panelComponent.setBackgroundColor(BACKGROUND);
         panelComponent.getChildren().add(text);
         setMinimumSize(text.minimumWidth(graphics));
 

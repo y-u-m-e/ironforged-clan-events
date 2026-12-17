@@ -1485,7 +1485,7 @@ public class IronforgedClanEventsPanel extends PluginPanel
         nameRow.add(chevron, BorderLayout.EAST);
         body.add(nameRow);
 
-        JLabel metaLabel = plain(new JLabel(event.getTimelineMetaLine()));
+        JLabel metaLabel = plain(new JLabel(event.getTimelineMetaLine(config.use24HourClock())));
         metaLabel.setFont(FontManager.getRunescapeSmallFont());
         metaLabel.setForeground(tone == EventTone.PAST ? MUTED_TEXT
             : (isHappening || isNext || isImminent) ? SECONDARY_TEXT
@@ -1632,7 +1632,7 @@ public class IronforgedClanEventsPanel extends PluginPanel
 
         // The hero is the one thing the list row can't show at a glance: how long until it starts.
         String hero = heroText(event);
-        String time = event.isWeeklySpotlight() ? "All week" : event.getTimeRange();
+        String time = event.isWeeklySpotlight() ? "All week" : event.getTimeRange(config.use24HourClock());
 
         // Header band: event colour bar on top, a dark tint of it behind the text.
         JPanel band = new JPanel();

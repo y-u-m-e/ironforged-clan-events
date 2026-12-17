@@ -100,7 +100,7 @@ public class IronforgedClanEventsPlugin extends Plugin
 
         passphraseOverlay = new SeasonalEventPassphraseOverlay(config);
         overlayManager.add(passphraseOverlay);
-        nextEventOverlay = new NextEventOverlay(config, eventsApiService);
+        nextEventOverlay = new NextEventOverlay(client, config, eventsApiService);
         overlayManager.add(nextEventOverlay);
 
         panel = new IronforgedClanEventsPanel(
@@ -333,7 +333,7 @@ public class IronforgedClanEventsPlugin extends Plugin
             }
         }
 
-        if (key.equals("showPastEvents") || key.equals("maxEventsShown"))
+        if (key.equals("showPastEvents") || key.equals("maxEventsShown") || key.equals("use24HourClock"))
         {
             IronforgedClanEventsPanel p = panel;
             if (p != null)

@@ -21,8 +21,8 @@ import java.util.List;
  */
 public class SeasonalEventPassphraseOverlay extends OverlayPanel
 {
-    private static final DateTimeFormatter DATE_TIME_FORMAT =
-        DateTimeFormatter.ofPattern("M/d/yyyy h:mm a");
+    private static final DateTimeFormatter DATE_TIME_12H = DateTimeFormatter.ofPattern("M/d/yyyy h:mm a");
+    private static final DateTimeFormatter DATE_TIME_24H = DateTimeFormatter.ofPattern("M/d/yyyy HH:mm");
 
     // Matches WrappedTextComponent: gap between the passphrase and the date on one line.
     private static final int SEGMENT_GAP_SPACES = 4;
@@ -78,7 +78,7 @@ public class SeasonalEventPassphraseOverlay extends OverlayPanel
             segments.add(new WrappedText.Segment(passphrase, color));
             if (showDate)
             {
-                segments.add(new WrappedText.Segment(LocalDateTime.now().format(DATE_TIME_FORMAT), dateColor));
+                segments.add(new WrappedText.Segment(LocalDateTime.now().format(config.use24HourClock() ? DATE_TIME_24H : DATE_TIME_12H), dateColor));
             }
             oneLineWidth = -1;
         }
