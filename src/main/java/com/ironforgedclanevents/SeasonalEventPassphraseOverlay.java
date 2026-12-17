@@ -85,7 +85,6 @@ public class SeasonalEventPassphraseOverlay extends OverlayPanel
         text.setSegments(segments);
 
         panelComponent.getChildren().clear();
-        panelComponent.setBackgroundColor(config.seasonalEventPassphraseBackgroundColor());
         panelComponent.getChildren().add(text);
 
         int minimumWidth = text.minimumWidth(graphics);

@@ -172,18 +172,6 @@ public interface IronforgedClanEventsConfig extends Config
         return Color.WHITE;
     }
 
-    @ConfigItem(
-        keyName = "seasonalEventPassphraseBackgroundColor",
-        name = "Background Color",
-        description = "Background color behind the Seasonal Event Passphrase",
-        section = overlaySection,
-        position = 9
-    )
-    default Color seasonalEventPassphraseBackgroundColor()
-    {
-        return new Color(30, 30, 30, 180);
-    }
-
     // ========== Panel Settings ==========
 
     @ConfigItem(
