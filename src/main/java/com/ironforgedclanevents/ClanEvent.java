@@ -92,6 +92,16 @@ public class ClanEvent implements Comparable<ClanEvent>
         return isSkillOfTheWeek() || isBossOfTheWeek();
     }
 
+    /**
+     * True for events that run longer than a day (SOTW, BOTW, the week-long "Boss Of The Day"
+     * umbrella), judged by length so it keeps working whatever staff name them.
+     */
+    public boolean isMultiDay()
+    {
+        LocalDateTime end = getEffectiveEndDateTime();
+        return end != null && end.isAfter(dateTime.plusDays(1));
+    }
+
     private boolean nameContainsToken(String token)
     {
         if (name == null || name.isEmpty())

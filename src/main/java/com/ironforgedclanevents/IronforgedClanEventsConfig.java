@@ -243,8 +243,8 @@ public interface IronforgedClanEventsConfig extends Config
 
     @ConfigItem(
         keyName = "nextEventShowSpotlights",
-        name = "Show SOTW/BOTW",
-        description = "Include Skill and Boss of the Week on the next event overlay. They run all week, so they otherwise sit in the live slot",
+        name = "Show events longer than a day",
+        description = "Include events that run longer than a day (SOTW, BOTW, Boss Of The Day) on the next event overlay. Off keeps them out of the live slot",
         section = overlaySection,
         position = 2
     )

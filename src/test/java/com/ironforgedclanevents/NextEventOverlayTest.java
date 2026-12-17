@@ -93,6 +93,19 @@ public class NextEventOverlayTest
     }
 
     @Test
+    public void longEventsAreLeftOutByLengthNotName()
+    {
+        ClanEvent umbrella = event("Boss Of The Day", -60, 6 * 24 * 60);
+        ClanEvent daily = event("BOTD - Vardorvis", -30, 24 * 60);
+        ClanEvent next = event("Barrows", 120, 60);
+        List<ClanEvent> events = Arrays.asList(umbrella, daily, next);
+
+        assertSame(umbrella, NextEventOverlay.pickLive(events, true));
+        assertSame(daily, NextEventOverlay.pickLive(events, false));
+        assertSame(next, NextEventOverlay.pickNext(events, false));
+    }
+
+    @Test
     public void compactIsOneLinePerEvent()
     {
         ClanEvent live = event("Raids", -5, 60);
