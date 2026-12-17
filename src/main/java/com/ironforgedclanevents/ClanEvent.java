@@ -92,12 +92,20 @@ public class ClanEvent implements Comparable<ClanEvent>
         return isSkillOfTheWeek() || isBossOfTheWeek();
     }
 
+    // "Boss of the Day", "Skill of the Week" and their short forms (BOTD, BOTW, SOTW, SOTD).
+    private static final java.util.regex.Pattern BACKGROUND_NAME = java.util.regex.Pattern.compile(
+        "\\b(?:(?:boss|skill) of the \\w+|[bs]ot[a-z])\\b", java.util.regex.Pattern.CASE_INSENSITIVE);
+
     /**
-     * True for events that run longer than a day (SOTW, BOTW, the week-long "Boss Of The Day"
-     * umbrella), judged by length so it keeps working whatever staff name them.
+     * True for events that run in the background rather than at a set time: boss or skill of
+     * the day/week (by name, so a short BOTD day still counts) and anything longer than a day.
      */
-    public boolean isMultiDay()
+    public boolean isBackgroundEvent()
     {
+        if (name != null && BACKGROUND_NAME.matcher(name).find())
+        {
+            return true;
+        }
         LocalDateTime end = getEffectiveEndDateTime();
         return end != null && end.isAfter(dateTime.plusDays(1));
     }

@@ -56,7 +56,7 @@ public class NextEventOverlay extends OverlayPanel
         ClanEvent best = null;
         for (ClanEvent e : events)
         {
-            if (e.isUpcoming() && (spotlights || !e.isMultiDay()) && (best == null || e.compareTo(best) < 0))
+            if (e.isUpcoming() && (spotlights || !e.isBackgroundEvent()) && (best == null || e.compareTo(best) < 0))
             {
                 best = e;
             }
@@ -70,7 +70,7 @@ public class NextEventOverlay extends OverlayPanel
         ClanEvent best = null;
         for (ClanEvent e : events)
         {
-            if (e.isHappeningNow() && (spotlights || !e.isMultiDay()) && (best == null || e.compareTo(best) < 0))
+            if (e.isHappeningNow() && (spotlights || !e.isBackgroundEvent()) && (best == null || e.compareTo(best) < 0))
             {
                 best = e;
             }

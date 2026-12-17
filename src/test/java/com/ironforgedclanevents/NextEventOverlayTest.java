@@ -93,16 +93,20 @@ public class NextEventOverlayTest
     }
 
     @Test
-    public void longEventsAreLeftOutByLengthNotName()
+    public void backgroundEventsAreLeftOutByNameOrLength()
     {
         ClanEvent umbrella = event("Boss Of The Day", -60, 6 * 24 * 60);
-        ClanEvent daily = event("BOTD - Vardorvis", -30, 24 * 60);
+        ClanEvent shortDay = event("BOTD - Skotizo", -30, 4 * 60);
+        ClanEvent daily = event("BOTD - Vardorvis", 30, 24 * 60);
+        ClanEvent skill = event("Skill of the Week: Mining", 40, 60);
+        ClanEvent delve = event("Delve Reforged", 50, 14 * 24 * 60);
+        ClanEvent bot = event("Bottle Run", 60, 60);
         ClanEvent next = event("Barrows", 120, 60);
-        List<ClanEvent> events = Arrays.asList(umbrella, daily, next);
+        List<ClanEvent> events = Arrays.asList(umbrella, shortDay, daily, skill, delve, bot, next);
 
         assertSame(umbrella, NextEventOverlay.pickLive(events, true));
-        assertSame(daily, NextEventOverlay.pickLive(events, false));
-        assertSame(next, NextEventOverlay.pickNext(events, false));
+        assertNull(NextEventOverlay.pickLive(events, false));
+        assertSame(bot, NextEventOverlay.pickNext(events, false));
     }
 
     @Test
