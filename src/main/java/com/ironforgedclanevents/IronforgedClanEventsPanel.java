@@ -2012,7 +2012,6 @@ public class IronforgedClanEventsPanel extends PluginPanel
         JLabel banner = plain(new JLabel(label + " only · Show all"));
         banner.setFont(FontManager.getRunescapeSmallFont());
         banner.setForeground(ACCENT_COLOR);
-        banner.setAlignmentX(Component.LEFT_ALIGNMENT);
         banner.setBorder(new EmptyBorder(6, 0, 2, 0));
         banner.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         banner.addMouseListener(new MouseAdapter()
@@ -2023,7 +2022,12 @@ public class IronforgedClanEventsPanel extends PluginPanel
                 selectDay(day);
             }
         });
-        return banner;
+        // Full width so BoxLayout places it the same whether the rows below are left- or centre-aligned.
+        JPanel row = new JPanel(new BorderLayout());
+        row.setOpaque(false);
+        row.add(banner, BorderLayout.WEST);
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, banner.getPreferredSize().height));
+        return row;
     }
 
     private boolean isInterested(ClanEvent event)
