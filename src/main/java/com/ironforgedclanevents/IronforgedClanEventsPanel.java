@@ -1176,7 +1176,14 @@ public class IronforgedClanEventsPanel extends PluginPanel
                 Collections.sort(weekly);
 
                 boolean firstRow = true;
-                List<ClanCompetition> competitions = eventsApiService.getCachedCompetitions();
+                List<ClanCompetition> competitions = new ArrayList<>();
+                for (ClanCompetition c : eventsApiService.getCachedCompetitions())
+                {
+                    if (!c.isEnded() || config.showPastCompetitions())
+                    {
+                        competitions.add(c);
+                    }
+                }
                 if (!competitions.isEmpty() && filterDay == null)
                 {
                     eventsContainer.add(createTimelineDayMarker("COMPETITIONS", false, false, true));

@@ -298,6 +298,18 @@ public interface IronforgedClanEventsConfig extends Config
         return false;
     }
 
+    @ConfigItem(
+        keyName = "showPastCompetitions",
+        name = "Show past competitions",
+        description = "List the last finished Boss/Skill of the Day/Week with final standings under the running ones",
+        section = panelSection,
+        position = 4
+    )
+    default boolean showPastCompetitions()
+    {
+        return true;
+    }
+
     // ========== Teams ==========
 
     @ConfigItem(

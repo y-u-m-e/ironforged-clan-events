@@ -45,7 +45,7 @@ Times show as 6:00 PM by default. **24-hour clock**, under **Panel**, switches t
 
 Open an event in the panel and press **I'm interested**. A star marks it in the list, and RuneLite notifies you before it starts. Under **Reminders** in settings: how you're notified, **Minutes before start** (default 10) and **Minutes before end** (off by default; 0 means at the moment, -1 turns it off). Your interests stay on your computer.
 
-With **Load clan events** on, the panel also lists the clan's running Boss/Skill of the Day/Week competitions from Wise Old Man, with your place in the title. Click one for the top 10 and a link to its Wise Old Man page. The plugin gets these from `api.ironforged.gg`, never from Wise Old Man directly.
+With **Load clan events** on, the panel also lists the clan's running Boss/Skill of the Day/Week competitions from Wise Old Man, with your place in the title. Click one for the top 10 and a link to its Wise Old Man page. The last finished one of each kind shows below with final standings; turn off **Show past competitions** under **Panel** to hide those. The plugin gets these from `api.ironforged.gg`, never from Wise Old Man directly.
 
 When an event names its world (like "W525" in its location or description), its window has a **Hop to W525** button. It hops the way RuneLite's World Hopper does, and only when you press it.
 

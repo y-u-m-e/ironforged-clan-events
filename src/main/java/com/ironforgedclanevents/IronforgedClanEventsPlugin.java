@@ -378,7 +378,7 @@ public class IronforgedClanEventsPlugin extends Plugin
             }
         }
 
-        if (key.equals("showPastEvents") || key.equals("maxEventsShown") || key.equals("use24HourClock")
+        if (key.equals("showPastEvents") || key.equals("maxEventsShown") || key.equals("use24HourClock") || key.equals("showPastCompetitions")
             || key.equals(EventReminders.CONFIG_KEY))
         {
             IronforgedClanEventsPanel p = panel;
