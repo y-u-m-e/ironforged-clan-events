@@ -41,6 +41,14 @@ Times show as 6:00 PM by default. **24-hour clock**, under **Panel**, switches t
 
 ---
 
+## Reminders
+
+Open an event in the panel and press **I'm interested**. A star marks it in the list, and RuneLite notifies you before it starts. Under **Reminders** in settings: how you're notified, **Minutes before start** (default 10) and **Minutes before end** (off by default; 0 means at the moment, -1 turns it off). Your interests stay on your computer.
+
+The panel ends with a colour key: upcoming events are coloured by type (PvM, Skilling, Minigame, Wilderness, Social, Other), live events green and ended ones grey.
+
+---
+
 ## Development
 
 See [AGENTS.md](./AGENTS.md) for the RuneLite Plugin Hub rules this project follows.

@@ -15,6 +15,7 @@ import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ScriptCallbackEvent;
 import net.runelite.api.events.ScriptPostFired;
+import net.runelite.client.Notifier;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
@@ -28,7 +29,11 @@ import net.runelite.client.util.ImageUtil;
 
 import javax.inject.Inject;
 import java.awt.image.BufferedImage;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -69,6 +74,9 @@ public class IronforgedClanEventsPlugin extends Plugin
     @Inject
     private Client client;
 
+    @Inject
+    private Notifier notifier;
+
     /** Config group of the Plugin Hub build before the rename (8d48b19). */
     static final String LEGACY_CONFIG_GROUP = "claneventlist";
     static final int MIN_EVENTS_INTERVAL = 5;
@@ -82,6 +90,8 @@ public class IronforgedClanEventsPlugin extends Plugin
     private volatile boolean initialized = false;
     private final AtomicBoolean eventsFetchInFlight = new AtomicBoolean();
     private final AtomicBoolean syncInFlight = new AtomicBoolean();
+    /** Scheduler thread only. Reminders already shown this session. */
+    private final Set<String> firedReminders = new HashSet<>();
     /** Client thread only. True from the login screen / hop / reconnect until the next LOGGED_IN. */
     private boolean loginPending;
     /** Client thread only. Clan / friends chat membership changed; recount once on the next tick. */
@@ -333,13 +343,34 @@ public class IronforgedClanEventsPlugin extends Plugin
             }
         }
 
-        if (key.equals("showPastEvents") || key.equals("maxEventsShown") || key.equals("use24HourClock"))
+        if (key.equals("showPastEvents") || key.equals("maxEventsShown") || key.equals("use24HourClock")
+            || key.equals(EventReminders.CONFIG_KEY))
         {
             IronforgedClanEventsPanel p = panel;
             if (p != null)
             {
                 p.updateEvents();
             }
+        }
+    }
+
+    @Schedule(period = 15, unit = ChronoUnit.SECONDS)
+    public void remindInterested()
+    {
+        if (!initialized || !config.enableEventsFeed())
+        {
+            return;
+        }
+        Set<String> interested = EventReminders.parse(
+            configManager.getConfiguration(IronforgedClanEventsConfig.CONFIG_GROUP, EventReminders.CONFIG_KEY));
+        if (interested.isEmpty())
+        {
+            return;
+        }
+        for (String message : EventReminders.due(eventsApiService.getCachedEvents(), interested,
+            config.remindBeforeStart(), config.remindBeforeEnd(), LocalDateTime.now(ZoneOffset.UTC), firedReminders))
+        {
+            notifier.notify(config.reminderNotification(), message);
         }
     }
 

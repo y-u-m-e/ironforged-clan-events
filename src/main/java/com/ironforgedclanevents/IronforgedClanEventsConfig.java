@@ -4,6 +4,7 @@ import net.runelite.client.config.Config;
 import net.runelite.client.config.ConfigGroup;
 import net.runelite.client.config.ConfigItem;
 import net.runelite.client.config.ConfigSection;
+import net.runelite.client.config.Notification;
 import net.runelite.client.config.Range;
 
 import java.awt.Color;
@@ -43,6 +44,13 @@ public interface IronforgedClanEventsConfig extends Config
         position = 3
     )
     String teamsSection = "teamsSection";
+
+    @ConfigSection(
+        name = "Reminders",
+        description = "Notifications for events you mark I'm interested (open an event in the panel)",
+        position = 4
+    )
+    String remindersSection = "remindersSection";
 
     // ========== Iron Forged API ==========
 
@@ -352,5 +360,45 @@ public interface IronforgedClanEventsConfig extends Config
     default boolean broadcastTeamIcons()
     {
         return true;
+    }
+
+    // ========== Reminders ==========
+
+    @ConfigItem(
+        keyName = "reminderNotification",
+        name = "Notification",
+        description = "How to notify you about events you marked I'm interested",
+        section = remindersSection,
+        position = 0
+    )
+    default Notification reminderNotification()
+    {
+        return Notification.ON;
+    }
+
+    @ConfigItem(
+        keyName = "remindBeforeStart",
+        name = "Minutes before start",
+        description = "Remind this many minutes before an interested event starts. 0 = when it starts, -1 = off",
+        section = remindersSection,
+        position = 1
+    )
+    @Range(min = -1, max = 120)
+    default int remindBeforeStart()
+    {
+        return 10;
+    }
+
+    @ConfigItem(
+        keyName = "remindBeforeEnd",
+        name = "Minutes before end",
+        description = "Remind this many minutes before an interested event ends. 0 = when it ends, -1 = off",
+        section = remindersSection,
+        position = 2
+    )
+    @Range(min = -1, max = 120)
+    default int remindBeforeEnd()
+    {
+        return -1;
     }
 }

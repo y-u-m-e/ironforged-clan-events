@@ -1186,6 +1186,7 @@ public class IronforgedClanEventsPanel extends PluginPanel
                     moreLabel.setBorder(new EmptyBorder(6, RAIL_WIDTH + 4, 0, 0));
                     eventsContainer.add(moreLabel);
                 }
+                eventsContainer.add(createColourKey());
             }
 
             eventsContainer.add(Box.createVerticalGlue());
@@ -1482,7 +1483,20 @@ public class IronforgedClanEventsPanel extends PluginPanel
         JLabel chevron = new JLabel("›");
         chevron.setFont(FontManager.getRunescapeSmallFont());
         chevron.setForeground(MUTED_TEXT);
-        nameRow.add(chevron, BorderLayout.EAST);
+        if (isInterested(event))
+        {
+            JPanel east = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
+            east.setOpaque(false);
+            StarGlyph star = new StarGlyph(accent);
+            star.setToolTipText("You're interested: a reminder is set");
+            east.add(star);
+            east.add(chevron);
+            nameRow.add(east, BorderLayout.EAST);
+        }
+        else
+        {
+            nameRow.add(chevron, BorderLayout.EAST);
+        }
         body.add(nameRow);
 
         JLabel metaLabel = plain(new JLabel(event.getTimelineMetaLine(config.use24HourClock())));
@@ -1714,6 +1728,19 @@ public class IronforgedClanEventsPanel extends PluginPanel
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
         buttons.setOpaque(false);
         buttons.setAlignmentX(Component.LEFT_ALIGNMENT);
+        if (!event.isPast())
+        {
+            JButton interest = createPanelButton(interestLabel(event),
+                "Get a notification before it starts (Reminders in plugin settings)", null);
+            interest.addActionListener(e ->
+            {
+                String raw = configManager.getConfiguration(IronforgedClanEventsConfig.CONFIG_GROUP, EventReminders.CONFIG_KEY);
+                configManager.setConfiguration(IronforgedClanEventsConfig.CONFIG_GROUP, EventReminders.CONFIG_KEY,
+                    EventReminders.toggle(raw, event, eventsApiService.getCachedEvents()));
+                interest.setText(interestLabel(event));
+            });
+            buttons.add(interest);
+        }
         if (event.hasUrl())
         {
             buttons.add(accentButton("Open link", accent, () -> LinkBrowser.browse(event.getUrl().trim())));
@@ -1750,6 +1777,114 @@ public class IronforgedClanEventsPanel extends PluginPanel
         });
         eventDialog = dialog;
         dialog.setVisible(true);
+    }
+
+    private boolean isInterested(ClanEvent event)
+    {
+        return EventReminders.parse(configManager.getConfiguration(
+            IronforgedClanEventsConfig.CONFIG_GROUP, EventReminders.CONFIG_KEY)).contains(EventReminders.key(event));
+    }
+
+    private String interestLabel(ClanEvent event)
+    {
+        return isInterested(event) ? "Not interested" : "I'm interested";
+    }
+
+    /** What the row colours mean: the event type for upcoming events, then live and ended. */
+    private JPanel createColourKey()
+    {
+        JPanel key = new JPanel(new GridLayout(0, 2, 6, 2));
+        key.setBackground(BACKGROUND_COLOR);
+        key.setAlignmentX(Component.LEFT_ALIGNMENT);
+        key.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createCompoundBorder(new EmptyBorder(12, 0, 0, 0),
+                BorderFactory.createMatteBorder(1, 0, 0, 0, RAIL_COLOR)),
+            new EmptyBorder(6, 0, 4, 0)));
+        for (EventCategory c : EventCategory.values())
+        {
+            key.add(keyEntry(c.label, c.color));
+        }
+        key.add(keyEntry("Live now", TONE_LIVE[0]));
+        key.add(keyEntry("Ended", TONE_PAST[0]));
+        key.setMaximumSize(new Dimension(Integer.MAX_VALUE, key.getPreferredSize().height));
+        return key;
+    }
+
+    private static JLabel keyEntry(String text, Color color)
+    {
+        JLabel label = plain(new JLabel(text));
+        label.setFont(FontManager.getRunescapeSmallFont());
+        label.setForeground(color);
+        label.setIcon(new javax.swing.Icon()
+        {
+            @Override
+            public void paintIcon(Component c, Graphics g, int x, int y)
+            {
+                g.setColor(color);
+                g.fillRect(x, y + 1, 7, 7);
+            }
+
+            @Override
+            public int getIconWidth()
+            {
+                return 8;
+            }
+
+            @Override
+            public int getIconHeight()
+            {
+                return 9;
+            }
+        });
+        return label;
+    }
+
+    /** Small filled star on rows the player marked I'm interested (the RuneScape font has no star glyph). */
+    private static final class StarGlyph extends JComponent
+    {
+        private final Color color;
+
+        private StarGlyph(Color color)
+        {
+            this.color = color;
+            setOpaque(false);
+            setPreferredSize(new Dimension(11, 11));
+        }
+
+        @Override
+        protected void paintComponent(Graphics g)
+        {
+            Graphics2D g2 = (Graphics2D) g.create();
+            try
+            {
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                double cx = getWidth() / 2.0;
+                double cy = getHeight() / 2.0;
+                java.awt.geom.Path2D.Double star = new java.awt.geom.Path2D.Double();
+                for (int i = 0; i < 10; i++)
+                {
+                    double r = i % 2 == 0 ? 5.5 : 2.4;
+                    double a = Math.PI / 5 * i - Math.PI / 2;
+                    double px = cx + r * Math.cos(a);
+                    double py = cy + r * Math.sin(a);
+                    if (i == 0)
+                    {
+                        star.moveTo(px, py);
+                    }
+                    else
+                    {
+                        star.lineTo(px, py);
+                    }
+                }
+                star.closePath();
+                g2.setColor(color);
+                g2.fill(star);
+            }
+            finally
+            {
+                g2.dispose();
+            }
+        }
     }
 
     private static String heroText(ClanEvent event)
