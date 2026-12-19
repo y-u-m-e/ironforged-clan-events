@@ -99,8 +99,8 @@ public class IronforgedClanEventsPanel extends PluginPanel
     private final java.util.function.Supplier<String> localPlayerName;
     private final java.util.function.IntConsumer hopToWorld;
     private final java.util.function.IntSupplier currentWorld;
-    /** EDT only. Day header in the events list per local date, for the week strip to jump to. */
-    private final Map<LocalDate, JComponent> dayMarkers = new HashMap<>();
+    /** EDT only. The day picked on the week strip; the list shows only that day. Null = everything. */
+    private LocalDate selectedDay;
     private WeekStrip weekStrip;
     /** EDT only. Competitions whose standings are open. */
     private final java.util.Set<Integer> openCompetitions = new java.util.HashSet<>();
@@ -177,7 +177,7 @@ public class IronforgedClanEventsPanel extends PluginPanel
     {
         JPanel tab = new JPanel(new BorderLayout());
         tab.setBackground(BACKGROUND_COLOR);
-        weekStrip = new WeekStrip(this::jumpToDay);
+        weekStrip = new WeekStrip(this::selectDay);
         JPanel stripWrap = new JPanel(new BorderLayout());
         stripWrap.setBackground(BACKGROUND_COLOR);
         stripWrap.setBorder(new EmptyBorder(6, SIDE_PAD, 2, SIDE_PAD));
@@ -187,17 +187,13 @@ public class IronforgedClanEventsPanel extends PluginPanel
         return tab;
     }
 
-    /** Scrolls the events list so {@code day}'s header is at the top; days with no listed events do nothing. */
-    private void jumpToDay(LocalDate day)
+    /** Week strip click: show only {@code day}, or everything again when it is already picked. */
+    private void selectDay(LocalDate day)
     {
-        JComponent marker = dayMarkers.get(day);
-        if (marker == null || eventsScrollPane == null)
-        {
-            return;
-        }
-        java.awt.Point at = SwingUtilities.convertPoint(marker.getParent(), marker.getLocation(),
-            eventsScrollPane.getViewport().getView());
-        eventsScrollPane.getViewport().setViewPosition(new java.awt.Point(0, at.y));
+        selectedDay = day.equals(selectedDay) ? null : day;
+        updateEvents();
+        // Queued after the rebuild above, so it scrolls the new list.
+        SwingUtilities.invokeLater(() -> eventsScrollPane.getViewport().setViewPosition(new java.awt.Point(0, 0)));
     }
 
     private JPanel createSeasonalTab()
@@ -1045,7 +1041,6 @@ public class IronforgedClanEventsPanel extends PluginPanel
             laidOutViewportWidth = viewportWidth();
 
             eventsContainer.removeAll();
-            dayMarkers.clear();
 
             List<ClanEvent> events;
             if (config.showPastEvents())
@@ -1058,10 +1053,31 @@ public class IronforgedClanEventsPanel extends PluginPanel
             }
 
             int maxEvents = config.maxEventsInPanel();
+            List<ClanEvent> allEvents = eventsApiService.getCachedEvents();
+            LocalDate stripStart = LocalDate.now();
+            if (selectedDay != null && selectedDay.isBefore(stripStart))
+            {
+                selectedDay = null;
+            }
+            LocalDate filterDay = selectedDay;
+            if (filterDay != null)
+            {
+                // One day, all of it: past events that day too, and no Max Events cut.
+                events = new ArrayList<>();
+                for (ClanEvent e : allEvents)
+                {
+                    if (filterDay.equals(e.getLocalDate()) && !e.isWeeklySpotlight())
+                    {
+                        events.add(e);
+                    }
+                }
+                maxEvents = Integer.MAX_VALUE;
+                eventsContainer.add(createDayFilterBanner(filterDay));
+            }
 
             if (events.isEmpty())
             {
-                JLabel noEventsLabel = new JLabel("No upcoming events");
+                JLabel noEventsLabel = new JLabel(filterDay != null ? "No events this day" : "No upcoming events");
                 noEventsLabel.setFont(FontManager.getRunescapeFont());
                 noEventsLabel.setForeground(SECONDARY_TEXT);
                 noEventsLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -1081,6 +1097,10 @@ public class IronforgedClanEventsPanel extends PluginPanel
             else
             {
                 ClanEvent activeEvent = eventsApiService.getActiveEvent();
+                if (filterDay != null && activeEvent != null && !events.contains(activeEvent))
+                {
+                    activeEvent = null;
+                }
                 ClanEvent highlightedEvent = eventsApiService.getHighlightedEvent();
                 LocalDate today = LocalDate.now();
 
@@ -1146,7 +1166,7 @@ public class IronforgedClanEventsPanel extends PluginPanel
 
                 boolean firstRow = true;
                 List<ClanCompetition> competitions = eventsApiService.getCachedCompetitions();
-                if (!competitions.isEmpty())
+                if (!competitions.isEmpty() && filterDay == null)
                 {
                     eventsContainer.add(createTimelineDayMarker("COMPETITIONS", false, false, true));
                     firstRow = false;
@@ -1195,13 +1215,11 @@ public class IronforgedClanEventsPanel extends PluginPanel
                     boolean pastDay = day.isBefore(today);
                     boolean lastDay = dayIndex == sortedDays.size() - 1;
 
-                    JPanel dayMarker = createTimelineDayMarker(
+                    eventsContainer.add(createTimelineDayMarker(
                         dayEvents.get(0).getDayBlockHeader(),
                         pastDay,
                         !firstRow,
-                        true);
-                    dayMarkers.put(day, dayMarker);
-                    eventsContainer.add(dayMarker);
+                        true));
                     firstRow = false;
 
                     for (int i = 0; i < dayEvents.size(); i++)
@@ -1237,9 +1255,8 @@ public class IronforgedClanEventsPanel extends PluginPanel
 
             eventsContainer.add(Box.createVerticalGlue());
 
-            LocalDate stripStart = LocalDate.now();
-            weekStrip.setDays(stripStart, WeekStrip.dotsByDay(eventsApiService.getCachedEvents(), stripStart));
-            weekStrip.getParent().setVisible(!events.isEmpty());
+            weekStrip.setDays(stripStart, WeekStrip.dotsByDay(allEvents, stripStart), filterDay);
+            weekStrip.getParent().setVisible(!allEvents.isEmpty());
 
             statusLabel.setText(events.size() + " event" + (events.size() != 1 ? "s" : ""));
 
@@ -1985,6 +2002,28 @@ public class IronforgedClanEventsPanel extends PluginPanel
             }
         });
         return button;
+    }
+
+    /** "THU DEC 24 only · Show all" above a filtered list; clicking it shows everything again. */
+    private JComponent createDayFilterBanner(LocalDate day)
+    {
+        String label = day.format(java.time.format.DateTimeFormatter.ofPattern("EEE MMM d", java.util.Locale.ENGLISH))
+            .toUpperCase();
+        JLabel banner = plain(new JLabel(label + " only · Show all"));
+        banner.setFont(FontManager.getRunescapeSmallFont());
+        banner.setForeground(ACCENT_COLOR);
+        banner.setAlignmentX(Component.LEFT_ALIGNMENT);
+        banner.setBorder(new EmptyBorder(6, 0, 2, 0));
+        banner.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        banner.addMouseListener(new MouseAdapter()
+        {
+            @Override
+            public void mouseClicked(MouseEvent e)
+            {
+                selectDay(day);
+            }
+        });
+        return banner;
     }
 
     private boolean isInterested(ClanEvent event)

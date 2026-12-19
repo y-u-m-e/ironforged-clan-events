@@ -22,7 +22,7 @@ import java.util.function.Consumer;
 
 /**
  * The next seven days across the top of the Events tab: weekday, date and one dot per event in its
- * type colour. Clicking a day jumps the list to it. A month grid would not fit the 225 px sidebar.
+ * type colour. Clicking a day shows only that day in the list; clicking it again shows everything. A month grid would not fit the 225 px sidebar.
  */
 final class WeekStrip extends JComponent
 {
@@ -34,6 +34,7 @@ final class WeekStrip extends JComponent
     private final Consumer<LocalDate> onDayClicked;
     private LocalDate first = LocalDate.now();
     private List<List<Color>> dots = new ArrayList<>();
+    private LocalDate selected;
 
     WeekStrip(Consumer<LocalDate> onDayClicked)
     {
@@ -41,7 +42,7 @@ final class WeekStrip extends JComponent
         setOpaque(false);
         setPreferredSize(new Dimension(1, HEIGHT));
         setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        setToolTipText("Click a day to jump to it");
+        setToolTipText("Click a day to show only that day");
         addMouseListener(new MouseAdapter()
         {
             @Override
@@ -53,11 +54,12 @@ final class WeekStrip extends JComponent
         });
     }
 
-    /** EDT. Dot colours per day from {@code first}; each inner list is one day's events. */
-    void setDays(LocalDate first, List<List<Color>> dots)
+    /** EDT. Dot colours per day from {@code first} (one inner list per day), and the picked day or null. */
+    void setDays(LocalDate first, List<List<Color>> dots, LocalDate selected)
     {
         this.first = first;
         this.dots = dots;
+        this.selected = selected;
         repaint();
     }
 
@@ -102,6 +104,11 @@ final class WeekStrip extends JComponent
                 boolean today = day.equals(LocalDate.now());
                 g2.setColor(today ? ColorScheme.DARKER_GRAY_HOVER_COLOR : ColorScheme.DARKER_GRAY_COLOR);
                 g2.fillRect(x + 1, 0, cell - 2, HEIGHT - 2);
+                if (day.equals(selected))
+                {
+                    g2.setColor(TODAY);
+                    g2.drawRect(x + 1, 0, cell - 3, HEIGHT - 3);
+                }
 
                 String name = day.getDayOfWeek().getDisplayName(TextStyle.SHORT, Locale.ENGLISH).substring(0, 2);
                 String date = String.valueOf(day.getDayOfMonth());
