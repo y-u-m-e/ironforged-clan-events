@@ -1881,7 +1881,10 @@ public class IronforgedClanEventsPanel extends PluginPanel
      */
     private JPanel createCompetitionRow(ClanCompetition c)
     {
-        Color accent = EventCategory.of(c.getTitle()).color;
+        // Finished ones keep their type colour, dimmed, so they sit visibly below the live ones.
+        Color accent = c.isEnded()
+            ? blend(EventCategory.of(c.getTitle()).color, BACKGROUND_COLOR, 0.55f)
+            : EventCategory.of(c.getTitle()).color;
         String me = localPlayerName.get();
         int myRank = c.rankOf(me);
         boolean open = openCompetitions.contains(c.getId());
@@ -1905,13 +1908,16 @@ public class IronforgedClanEventsPanel extends PluginPanel
         JLabel titleLabel = plain(new JLabel(title + (myRank > 0 ? " · #" + myRank : "")));
         titleLabel.setFont(FontManager.getRunescapeBoldFont());
         titleLabel.setForeground(accent);
-        titleLabel.setToolTipText(htmlTooltip(myRank > 0 ? "You're #" + myRank : "Click for the top 10"));
+        titleLabel.setToolTipText(htmlTooltip((c.isEnded() ? "Finished. " : "")
+            + (myRank > 0 ? "You're #" + myRank : "Click for the top 10")));
         titleLabel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         body.add(titleLabel);
 
         java.time.LocalDateTime end = c.endUtc();
-        String meta = (end == null ? "" : "ends in " + ClanEvent.formatDuration(
-            java.time.LocalDateTime.now(java.time.ZoneOffset.UTC), end) + " · ") + c.placed().size() + " placed";
+        String when = c.isEnded() ? "final · "
+            : end == null ? ""
+            : "ends in " + ClanEvent.formatDuration(java.time.LocalDateTime.now(java.time.ZoneOffset.UTC), end) + " · ";
+        String meta = when + c.placed().size() + " placed";
         JLabel metaLabel = plain(new JLabel(meta));
         metaLabel.setFont(FontManager.getRunescapeSmallFont());
         metaLabel.setForeground(MUTED_TEXT);

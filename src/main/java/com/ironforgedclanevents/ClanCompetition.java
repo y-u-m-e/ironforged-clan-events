@@ -10,7 +10,7 @@ import java.util.List;
 import net.runelite.client.util.Text;
 
 /**
- * One active Boss/Skill of the Day/Week competition from {@code GET /plugins/competitions}: the
+ * One running (or just finished) Boss/Skill of the Day/Week competition from {@code GET /plugins/competitions}: the
  * clan's WOM competition with everyone ranked by gain. Gson fills the fields.
  */
 @Data
@@ -23,6 +23,8 @@ public class ClanCompetition
     private String metric;
     private String startsAt;
     private String endsAt;
+    /** True for the last finished competition of its kind (final standings). */
+    private boolean ended;
     private List<Standing> standings = new ArrayList<>();
 
     @Data
