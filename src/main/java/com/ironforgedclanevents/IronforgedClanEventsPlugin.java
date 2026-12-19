@@ -298,6 +298,15 @@ public class IronforgedClanEventsPlugin extends Plugin
     @Subscribe
     public void onConfigChanged(ConfigChanged event)
     {
+        if (IronforgedClanEventsPanel.isXpUpdaterSetting(event.getGroup(), event.getKey()))
+        {
+            IronforgedClanEventsPanel p = panel;
+            if (p != null)
+            {
+                p.updateEvents();
+            }
+            return;
+        }
         if (!event.getGroup().equals(IronforgedClanEventsConfig.CONFIG_GROUP))
         {
             return;

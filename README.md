@@ -51,6 +51,8 @@ When an event names its world (like "W525" in its location or description), its 
 
 The top of the Events tab shows the next seven days with a dot per event in its type colour. Click a day to show only that day; click it again (or **Show all**) for everything.
 
+If RuneLite's built-in **XP Updater** plugin is off, or its **Wise Old Man** switch is, the Events tab shows a one-line reminder to turn it on. The plugin only reads those two settings; it never changes them or calls Wise Old Man.
+
 The panel ends with a colour key: upcoming events are coloured by type (PvM, Skilling, Minigame, Wilderness, Social, Other), live events green and ended ones grey.
 
 ---

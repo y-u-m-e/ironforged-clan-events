@@ -1065,6 +1065,10 @@ public class IronforgedClanEventsPanel extends PluginPanel
                 selectedDay = null;
             }
             LocalDate filterDay = selectedDay;
+            if (filterDay == null && config.enableEventsFeed() && !xpUpdaterSendsToWom())
+            {
+                eventsContainer.add(createXpUpdaterHint());
+            }
             if (filterDay != null)
             {
                 // One day, all of it: past events that day too, and no Max Events cut.
@@ -2031,6 +2035,38 @@ public class IronforgedClanEventsPanel extends PluginPanel
         });
         banner.setAlignmentX(Component.LEFT_ALIGNMENT);
         return banner;
+    }
+
+    // RuneLite's built-in XP Updater: its on/off switch lives in the "runelite" group under the
+    // plugin class name, its Wise Old Man switch in "xpupdater". Both are off by default.
+    private static final String XP_UPDATER_ENABLED_GROUP = "runelite";
+    private static final String XP_UPDATER_ENABLED_KEY = "xpupdaterplugin";
+    private static final String XP_UPDATER_GROUP = "xpupdater";
+    private static final String XP_UPDATER_WOM_KEY = "wiseoldman";
+
+    static boolean isXpUpdaterSetting(String group, String key)
+    {
+        return XP_UPDATER_GROUP.equals(group)
+            || (XP_UPDATER_ENABLED_GROUP.equals(group) && XP_UPDATER_ENABLED_KEY.equals(key));
+    }
+
+    /** True when XP Updater is on and updates Wise Old Man on logout. Only reads settings. */
+    private boolean xpUpdaterSendsToWom()
+    {
+        return Boolean.parseBoolean(configManager.getConfiguration(XP_UPDATER_ENABLED_GROUP, XP_UPDATER_ENABLED_KEY))
+            && Boolean.parseBoolean(configManager.getConfiguration(XP_UPDATER_GROUP, XP_UPDATER_WOM_KEY));
+    }
+
+    private JComponent createXpUpdaterHint()
+    {
+        JLabel hint = new JLabel("<html>Turn on <b>XP Updater</b> → <b>Wise Old Man</b> in RuneLite's plugins to keep"
+            + " your clan stats current.</html>");
+        hint.setFont(FontManager.getRunescapeSmallFont());
+        hint.setForeground(MUTED_TEXT);
+        hint.setToolTipText("RuneLite's built-in XP Updater updates your Wise Old Man profile when you log out");
+        hint.setAlignmentX(Component.LEFT_ALIGNMENT);
+        hint.setBorder(new EmptyBorder(6, 0, 2, 0));
+        return hint;
     }
 
     private boolean isInterested(ClanEvent event)
