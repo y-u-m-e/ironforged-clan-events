@@ -96,6 +96,8 @@ public class IronforgedClanEventsPlugin extends Plugin
     private final AtomicBoolean syncInFlight = new AtomicBoolean();
     /** Set on the client thread, read on the EDT. */
     private volatile String localPlayerName;
+    /** Set on the client thread, read on the EDT. 0 until logged in. */
+    private volatile int currentWorld;
     /** Scheduler thread only. Reminders already shown this session. */
     private final Set<String> firedReminders = new HashSet<>();
     /** Client thread only. True from the login screen / hop / reconnect until the next LOGGED_IN. */
@@ -128,7 +130,8 @@ public class IronforgedClanEventsPlugin extends Plugin
             () -> refreshEvents(true),
             this::syncTeams,
             () -> localPlayerName,
-            worldHopper::hopTo
+            worldHopper::hopTo,
+            () -> currentWorld
         );
 
         BufferedImage icon = loadPluginIcon();
@@ -213,6 +216,7 @@ public class IronforgedClanEventsPlugin extends Plugin
     public void onGameTick(GameTick event)
     {
         worldHopper.onGameTick();
+        currentWorld = client.getWorld();
         Player local = client.getLocalPlayer();
         String name = local == null ? null : local.getName();
         if (name != null && !name.equals(localPlayerName))

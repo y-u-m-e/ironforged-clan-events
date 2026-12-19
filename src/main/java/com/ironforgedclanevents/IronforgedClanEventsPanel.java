@@ -98,6 +98,7 @@ public class IronforgedClanEventsPanel extends PluginPanel
     private final Runnable syncTeamsCallback;
     private final java.util.function.Supplier<String> localPlayerName;
     private final java.util.function.IntConsumer hopToWorld;
+    private final java.util.function.IntSupplier currentWorld;
     /** EDT only. Day header in the events list per local date, for the week strip to jump to. */
     private final Map<LocalDate, JComponent> dayMarkers = new HashMap<>();
     private WeekStrip weekStrip;
@@ -138,12 +139,14 @@ public class IronforgedClanEventsPanel extends PluginPanel
         Runnable refreshCallback,
         Runnable syncTeamsCallback,
         java.util.function.Supplier<String> localPlayerName,
-        java.util.function.IntConsumer hopToWorld
+        java.util.function.IntConsumer hopToWorld,
+        java.util.function.IntSupplier currentWorld
     )
     {
         super(false);
         this.localPlayerName = localPlayerName;
         this.hopToWorld = hopToWorld;
+        this.currentWorld = currentWorld;
 
         this.config = config;
         this.configManager = configManager;
@@ -1777,7 +1780,7 @@ public class IronforgedClanEventsPanel extends PluginPanel
         buttons.setAlignmentX(Component.LEFT_ALIGNMENT);
         if (!event.isPast())
         {
-            JButton interest = createPanelButton(interestLabel(event),
+            JButton interest = subtleButton(interestLabel(event),
                 "Get a notification before it starts (Reminders in plugin settings)", null);
             interest.addActionListener(e ->
             {
@@ -1791,13 +1794,26 @@ public class IronforgedClanEventsPanel extends PluginPanel
         int world = EventWorldHopper.worldOf(event);
         if (world > 0 && !event.isPast())
         {
-            buttons.add(accentButton("Hop to W" + world, accent, () -> hopToWorld.accept(world)));
+            if (currentWorld.getAsInt() == world)
+            {
+                JButton here = subtleButton("On W" + world, "You're already on this world", null);
+                here.setEnabled(false);
+                buttons.add(here);
+            }
+            else
+            {
+                buttons.add(accentButton("Hop to W" + world, accent, () ->
+                {
+                    hopToWorld.accept(world);
+                    dialog.dispose();
+                }));
+            }
         }
         if (event.hasUrl())
         {
             buttons.add(accentButton("Open link", accent, () -> LinkBrowser.browse(event.getUrl().trim())));
         }
-        buttons.add(createPanelButton("Close", null, e -> dialog.dispose()));
+        buttons.add(subtleButton("Close", null, e -> dialog.dispose()));
         body.add(Box.createVerticalStrut(12));
         body.add(buttons);
 
@@ -1928,6 +1944,47 @@ public class IronforgedClanEventsPanel extends PluginPanel
         label.setForeground(mine ? TEXT_COLOR : SECONDARY_TEXT);
         label.setAlignmentX(Component.LEFT_ALIGNMENT);
         return label;
+    }
+
+    /** Quiet dialog button: a dark fill and thin outline so it reads as a button without competing with the accent one. */
+    private JButton subtleButton(String label, String tooltip, java.awt.event.ActionListener action)
+    {
+        Color outline = new Color(78, 78, 78);
+        Color fill = PANEL_COLOR;
+        JButton button = new JButton(label);
+        button.setFont(FontManager.getRunescapeSmallFont());
+        button.setForeground(SECONDARY_TEXT);
+        button.setBackground(fill);
+        button.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(outline), new EmptyBorder(4, 10, 4, 10)));
+        button.setFocusPainted(false);
+        button.setContentAreaFilled(true);
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        button.setToolTipText(tooltip);
+        if (action != null)
+        {
+            button.addActionListener(action);
+        }
+        button.addMouseListener(new MouseAdapter()
+        {
+            @Override
+            public void mouseEntered(MouseEvent e)
+            {
+                if (button.isEnabled())
+                {
+                    button.setBackground(HOVER_COLOR);
+                    button.setForeground(TEXT_COLOR);
+                }
+            }
+
+            @Override
+            public void mouseExited(MouseEvent e)
+            {
+                button.setBackground(fill);
+                button.setForeground(SECONDARY_TEXT);
+            }
+        });
+        return button;
     }
 
     private boolean isInterested(ClanEvent event)
