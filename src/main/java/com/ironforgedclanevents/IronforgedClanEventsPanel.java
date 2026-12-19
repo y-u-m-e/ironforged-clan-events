@@ -96,6 +96,9 @@ public class IronforgedClanEventsPanel extends PluginPanel
     private final EventTeamSyncService eventTeamSyncService;
     private final Runnable refreshCallback;
     private final Runnable syncTeamsCallback;
+    private final java.util.function.Supplier<String> localPlayerName;
+    /** EDT only. Competitions whose standings are open. */
+    private final java.util.Set<Integer> openCompetitions = new java.util.HashSet<>();
 
     private JPanel eventsContainer;
     private JScrollPane eventsScrollPane;
@@ -129,10 +132,12 @@ public class IronforgedClanEventsPanel extends PluginPanel
         EventTeamService eventTeamService,
         EventTeamSyncService eventTeamSyncService,
         Runnable refreshCallback,
-        Runnable syncTeamsCallback
+        Runnable syncTeamsCallback,
+        java.util.function.Supplier<String> localPlayerName
     )
     {
         super(false);
+        this.localPlayerName = localPlayerName;
 
         this.config = config;
         this.configManager = configManager;
@@ -1111,6 +1116,16 @@ public class IronforgedClanEventsPanel extends PluginPanel
                 Collections.sort(weekly);
 
                 boolean firstRow = true;
+                List<ClanCompetition> competitions = eventsApiService.getCachedCompetitions();
+                if (!competitions.isEmpty())
+                {
+                    eventsContainer.add(createTimelineDayMarker("COMPETITIONS", false, false, true));
+                    firstRow = false;
+                    for (ClanCompetition c : competitions)
+                    {
+                        eventsContainer.add(createCompetitionRow(c));
+                    }
+                }
                 if (!weekly.isEmpty())
                 {
                     boolean weeklyPast = weekly.stream().allMatch(ClanEvent::isPast);
@@ -1777,6 +1792,105 @@ public class IronforgedClanEventsPanel extends PluginPanel
         });
         eventDialog = dialog;
         dialog.setVisible(true);
+    }
+
+    /**
+     * A clan WOM competition: title with the player's place, time left, and on click the top 10
+     * (plus the player's own row when lower) and a link to its WOM page.
+     */
+    private JPanel createCompetitionRow(ClanCompetition c)
+    {
+        Color accent = EventCategory.of(c.getTitle()).color;
+        String me = localPlayerName.get();
+        int myRank = c.rankOf(me);
+        boolean open = openCompetitions.contains(c.getId());
+
+        JPanel row = new JPanel(new BorderLayout(4, 0));
+        row.setBackground(BACKGROUND_COLOR);
+        row.setAlignmentX(Component.LEFT_ALIGNMENT);
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, Short.MAX_VALUE));
+        row.setBorder(new EmptyBorder(2, 0, 2, 0));
+
+        RailSegment rail = new RailSegment(accent, NODE_SIZE, true, true);
+        rail.setPreferredSize(new Dimension(RAIL_WIDTH, 1));
+        row.add(rail, BorderLayout.WEST);
+
+        JPanel body = new JPanel();
+        body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
+        body.setBackground(BACKGROUND_COLOR);
+        body.setBorder(new EmptyBorder(5, 0, 10, 0));
+
+        String title = c.getTitle() == null || c.getTitle().isEmpty() ? "Competition" : c.getTitle();
+        JLabel titleLabel = plain(new JLabel(title + (myRank > 0 ? " · #" + myRank : "")));
+        titleLabel.setFont(FontManager.getRunescapeBoldFont());
+        titleLabel.setForeground(accent);
+        titleLabel.setToolTipText(htmlTooltip(myRank > 0 ? "You're #" + myRank : "Click for the top 10"));
+        titleLabel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        body.add(titleLabel);
+
+        java.time.LocalDateTime end = c.endUtc();
+        String meta = (end == null ? "" : "ends in " + ClanEvent.formatDuration(
+            java.time.LocalDateTime.now(java.time.ZoneOffset.UTC), end) + " · ") + c.placed().size() + " placed";
+        JLabel metaLabel = plain(new JLabel(meta));
+        metaLabel.setFont(FontManager.getRunescapeSmallFont());
+        metaLabel.setForeground(MUTED_TEXT);
+        body.add(metaLabel);
+
+        if (open)
+        {
+            List<ClanCompetition.Standing> placed = c.placed();
+            body.add(Box.createVerticalStrut(4));
+            if (placed.isEmpty())
+            {
+                body.add(standingLine("No gains yet", false));
+            }
+            for (int i = 0; i < Math.min(10, placed.size()); i++)
+            {
+                body.add(standingLine(placed.get(i), i + 1, i + 1 == myRank));
+            }
+            if (myRank > 10)
+            {
+                body.add(standingLine("…", false));
+                body.add(standingLine(placed.get(myRank - 1), myRank, true));
+            }
+            JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 4));
+            buttons.setOpaque(false);
+            buttons.setAlignmentX(Component.LEFT_ALIGNMENT);
+            buttons.add(accentButton("Open on Wise Old Man", accent, () -> LinkBrowser.browse(c.womUrl())));
+            body.add(buttons);
+        }
+        row.add(body, BorderLayout.CENTER);
+
+        MouseAdapter toggle = new MouseAdapter()
+        {
+            @Override
+            public void mouseClicked(MouseEvent e)
+            {
+                if (!openCompetitions.remove(c.getId()))
+                {
+                    openCompetitions.add(c.getId());
+                }
+                updateEvents();
+            }
+        };
+        titleLabel.addMouseListener(toggle);
+        metaLabel.addMouseListener(toggle);
+        rail.addMouseListener(toggle);
+        return row;
+    }
+
+    private JLabel standingLine(ClanCompetition.Standing s, int rank, boolean mine)
+    {
+        return standingLine(rank + ". " + s.getRsn() + "  " + String.format("%,d", s.getGained()), mine);
+    }
+
+    private JLabel standingLine(String text, boolean mine)
+    {
+        JLabel label = plain(new JLabel(text));
+        label.setFont(mine ? FontManager.getRunescapeBoldFont() : FontManager.getRunescapeSmallFont());
+        label.setForeground(mine ? TEXT_COLOR : SECONDARY_TEXT);
+        label.setAlignmentX(Component.LEFT_ALIGNMENT);
+        return label;
     }
 
     private boolean isInterested(ClanEvent event)

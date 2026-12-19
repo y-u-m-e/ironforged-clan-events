@@ -4,6 +4,7 @@ import com.google.inject.Provides;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
+import net.runelite.api.Player;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.ClanChannelChanged;
 import net.runelite.api.events.ClanMemberJoined;
@@ -90,6 +91,8 @@ public class IronforgedClanEventsPlugin extends Plugin
     private volatile boolean initialized = false;
     private final AtomicBoolean eventsFetchInFlight = new AtomicBoolean();
     private final AtomicBoolean syncInFlight = new AtomicBoolean();
+    /** Set on the client thread, read on the EDT. */
+    private volatile String localPlayerName;
     /** Scheduler thread only. Reminders already shown this session. */
     private final Set<String> firedReminders = new HashSet<>();
     /** Client thread only. True from the login screen / hop / reconnect until the next LOGGED_IN. */
@@ -120,7 +123,8 @@ public class IronforgedClanEventsPlugin extends Plugin
             eventTeamService,
             eventTeamSyncService,
             () -> refreshEvents(true),
-            this::syncTeams
+            this::syncTeams,
+            () -> localPlayerName
         );
 
         BufferedImage icon = loadPluginIcon();
@@ -204,6 +208,18 @@ public class IronforgedClanEventsPlugin extends Plugin
     @Subscribe
     public void onGameTick(GameTick event)
     {
+        Player local = client.getLocalPlayer();
+        String name = local == null ? null : local.getName();
+        if (name != null && !name.equals(localPlayerName))
+        {
+            // Highlights the player's own place in competitions; read on the EDT.
+            localPlayerName = name;
+            IronforgedClanEventsPanel p = panel;
+            if (p != null && !eventsApiService.getCachedCompetitions().isEmpty())
+            {
+                p.updateEvents();
+            }
+        }
         if (onlineCountsDirty)
         {
             onlineCountsDirty = false;
@@ -448,7 +464,7 @@ public class IronforgedClanEventsPlugin extends Plugin
             p.showLoading();
         }
 
-        eventsApiService.fetchEvents(manual, ok ->
+        eventsApiService.fetchEvents(manual, ok -> eventsApiService.fetchCompetitions(() ->
         {
             try
             {
@@ -480,7 +496,7 @@ public class IronforgedClanEventsPlugin extends Plugin
             {
                 eventsFetchInFlight.set(false);
             }
-        });
+        }));
     }
 
     private int eventsInterval()

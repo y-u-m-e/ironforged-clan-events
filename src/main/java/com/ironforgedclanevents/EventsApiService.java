@@ -40,6 +40,7 @@ public class EventsApiService
     private final Gson gson;
     /** Replaced wholesale (never mutated) so the EDT and executor can read it without locking. */
     private volatile List<ClanEvent> cachedEvents = Collections.emptyList();
+    private volatile List<ClanCompetition> cachedCompetitions = Collections.emptyList();
     private volatile long lastFetchTime = 0;
     /** Last /health answer; reused between polls. Written by one fetch chain at a time. */
     private volatile HealthPayload lastHealth;
@@ -432,6 +433,55 @@ public class EventsApiService
         }
     }
 
+    /**
+     * Fetches the clan's active spotlight competitions (our API's WOM cache, never WOM itself) on
+     * OkHttp's threads. On failure the previous list is kept; {@code done} runs either way.
+     */
+    public void fetchCompetitions(Runnable done)
+    {
+        Request request = new Request.Builder()
+            .url(API_BASE + "/plugins/competitions")
+            .header("User-Agent", "RuneLite-IronforgedClanEvents")
+            .header("Accept", "application/json")
+            .build();
+
+        httpClient.newCall(request).enqueue(new Callback()
+        {
+            @Override
+            public void onFailure(Call call, IOException e)
+            {
+                log.debug("Competitions fetch failed: {}", e.getMessage());
+                done.run();
+            }
+
+            @Override
+            public void onResponse(Call call, Response response)
+            {
+                try (Response r = response)
+                {
+                    ResponseBody body = r.body();
+                    if (r.isSuccessful() && body != null)
+                    {
+                        ClanCompetition.Payload payload = gson.fromJson(body.string(), ClanCompetition.Payload.class);
+                        cachedCompetitions = payload == null || payload.isDisabled() || payload.getCompetitions() == null
+                            ? Collections.emptyList()
+                            : Collections.unmodifiableList(new ArrayList<>(payload.getCompetitions()));
+                    }
+                }
+                catch (Exception e)
+                {
+                    log.debug("Competitions parse failed: {}", e.getMessage());
+                }
+                done.run();
+            }
+        });
+    }
+
+    public List<ClanCompetition> getCachedCompetitions()
+    {
+        return cachedCompetitions;
+    }
+
     public List<ClanEvent> getCachedEvents()
     {
         return new ArrayList<>(cachedEvents);
@@ -440,6 +490,7 @@ public class EventsApiService
     public void clearEvents()
     {
         cachedEvents = Collections.emptyList();
+        cachedCompetitions = Collections.emptyList();
         lastFetchTime = 0;
         lastHealth = null;
         backoff.reset();

@@ -308,12 +308,17 @@ public class ClanEvent implements Comparable<ClanEvent>
 
     private String formatDurationUntil(LocalDateTime target)
     {
+        return formatDuration(nowUtc(), target);
+    }
+
+    /** "2d 4h", "3h 5m" or "12m" from {@code now} to {@code target} (both UTC). */
+    static String formatDuration(LocalDateTime now, LocalDateTime target)
+    {
         if (target == null)
         {
             return "Unknown";
         }
 
-        LocalDateTime now = nowUtc();
         if (!target.isAfter(now))
         {
             return "0m";
