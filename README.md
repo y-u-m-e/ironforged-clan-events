@@ -49,6 +49,8 @@ With **Load clan events** on, the panel also lists the clan's running Boss/Skill
 
 When an event names its world (like "W525" in its location or description), its window has a **Hop to W525** button. It hops the way RuneLite's World Hopper does, and only when you press it.
 
+The top of the Events tab shows the next seven days with a dot per event in its type colour. Click a day to jump to it in the list.
+
 The panel ends with a colour key: upcoming events are coloured by type (PvM, Skilling, Minigame, Wilderness, Social, Other), live events green and ended ones grey.
 
 ---
