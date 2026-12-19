@@ -1055,7 +1055,7 @@ public class IronforgedClanEventsPanel extends PluginPanel
             int maxEvents = config.maxEventsInPanel();
             List<ClanEvent> allEvents = eventsApiService.getCachedEvents();
             LocalDate stripStart = LocalDate.now();
-            if (selectedDay != null && selectedDay.isBefore(stripStart))
+            if (selectedDay != null && (selectedDay.isBefore(stripStart) || allEvents.isEmpty()))
             {
                 selectedDay = null;
             }
@@ -1080,8 +1080,10 @@ public class IronforgedClanEventsPanel extends PluginPanel
                 JLabel noEventsLabel = new JLabel(filterDay != null ? "No events this day" : "No upcoming events");
                 noEventsLabel.setFont(FontManager.getRunescapeFont());
                 noEventsLabel.setForeground(SECONDARY_TEXT);
-                noEventsLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-                noEventsLabel.setBorder(new EmptyBorder(20, 0, 10, 0));
+                // BoxLayout lines everything up on one axis: with the left-aligned day banner above, this
+                // must be left-aligned too or both shift.
+                noEventsLabel.setAlignmentX(filterDay != null ? Component.LEFT_ALIGNMENT : Component.CENTER_ALIGNMENT);
+                noEventsLabel.setBorder(new EmptyBorder(20, filterDay != null ? RAIL_WIDTH + 4 : 0, 10, 0));
                 eventsContainer.add(noEventsLabel);
 
                 if (!config.enableEventsFeed())
@@ -2022,12 +2024,8 @@ public class IronforgedClanEventsPanel extends PluginPanel
                 selectDay(day);
             }
         });
-        // Full width so BoxLayout places it the same whether the rows below are left- or centre-aligned.
-        JPanel row = new JPanel(new BorderLayout());
-        row.setOpaque(false);
-        row.add(banner, BorderLayout.WEST);
-        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, banner.getPreferredSize().height));
-        return row;
+        banner.setAlignmentX(Component.LEFT_ALIGNMENT);
+        return banner;
     }
 
     private boolean isInterested(ClanEvent event)
