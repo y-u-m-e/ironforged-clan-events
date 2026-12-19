@@ -47,6 +47,8 @@ Open an event in the panel and press **I'm interested**. A star marks it in the 
 
 With **Load clan events** on, the panel also lists the clan's running Boss/Skill of the Day/Week competitions from Wise Old Man, with your place in the title. Click one for the top 10 and a link to its Wise Old Man page. The plugin gets these from `api.ironforged.gg`, never from Wise Old Man directly.
 
+When an event names its world (like "W525" in its location or description), its window has a **Hop to W525** button. It hops the way RuneLite's World Hopper does, and only when you press it.
+
 The panel ends with a colour key: upcoming events are coloured by type (PvM, Skilling, Minigame, Wilderness, Social, Other), live events green and ended ones grey.
 
 ---

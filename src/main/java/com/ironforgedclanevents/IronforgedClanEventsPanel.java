@@ -97,6 +97,7 @@ public class IronforgedClanEventsPanel extends PluginPanel
     private final Runnable refreshCallback;
     private final Runnable syncTeamsCallback;
     private final java.util.function.Supplier<String> localPlayerName;
+    private final java.util.function.IntConsumer hopToWorld;
     /** EDT only. Competitions whose standings are open. */
     private final java.util.Set<Integer> openCompetitions = new java.util.HashSet<>();
 
@@ -133,11 +134,13 @@ public class IronforgedClanEventsPanel extends PluginPanel
         EventTeamSyncService eventTeamSyncService,
         Runnable refreshCallback,
         Runnable syncTeamsCallback,
-        java.util.function.Supplier<String> localPlayerName
+        java.util.function.Supplier<String> localPlayerName,
+        java.util.function.IntConsumer hopToWorld
     )
     {
         super(false);
         this.localPlayerName = localPlayerName;
+        this.hopToWorld = hopToWorld;
 
         this.config = config;
         this.configManager = configManager;
@@ -1755,6 +1758,11 @@ public class IronforgedClanEventsPanel extends PluginPanel
                 interest.setText(interestLabel(event));
             });
             buttons.add(interest);
+        }
+        int world = EventWorldHopper.worldOf(event);
+        if (world > 0 && !event.isPast())
+        {
+            buttons.add(accentButton("Hop to W" + world, accent, () -> hopToWorld.accept(world)));
         }
         if (event.hasUrl())
         {

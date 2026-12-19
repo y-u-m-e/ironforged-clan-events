@@ -78,6 +78,9 @@ public class IronforgedClanEventsPlugin extends Plugin
     @Inject
     private Notifier notifier;
 
+    @Inject
+    private EventWorldHopper worldHopper;
+
     /** Config group of the Plugin Hub build before the rename (8d48b19). */
     static final String LEGACY_CONFIG_GROUP = "claneventlist";
     static final int MIN_EVENTS_INTERVAL = 5;
@@ -124,7 +127,8 @@ public class IronforgedClanEventsPlugin extends Plugin
             eventTeamSyncService,
             () -> refreshEvents(true),
             this::syncTeams,
-            () -> localPlayerName
+            () -> localPlayerName,
+            worldHopper::hopTo
         );
 
         BufferedImage icon = loadPluginIcon();
@@ -208,6 +212,7 @@ public class IronforgedClanEventsPlugin extends Plugin
     @Subscribe
     public void onGameTick(GameTick event)
     {
+        worldHopper.onGameTick();
         Player local = client.getLocalPlayer();
         String name = local == null ? null : local.getName();
         if (name != null && !name.equals(localPlayerName))
@@ -235,6 +240,7 @@ public class IronforgedClanEventsPlugin extends Plugin
     public void onChatMessage(ChatMessage event)
     {
         eventTeamService.onChatMessage(event);
+        worldHopper.onChatMessage(event);
     }
 
     @Subscribe
