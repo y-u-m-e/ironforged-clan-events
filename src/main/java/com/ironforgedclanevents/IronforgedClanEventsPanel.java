@@ -101,6 +101,8 @@ public class IronforgedClanEventsPanel extends PluginPanel
     private final java.util.function.IntSupplier currentWorld;
     /** EDT only. The day picked on the week strip; the list shows only that day. Null = everything. */
     private LocalDate selectedDay;
+    /** EDT only. Interested event keys, read once per list rebuild rather than once per row. */
+    private java.util.Set<String> interestedNow = java.util.Collections.emptySet();
     private WeekStrip weekStrip;
     /** EDT only. Competitions whose standings are open. */
     private final java.util.Set<Integer> openCompetitions = new java.util.HashSet<>();
@@ -191,6 +193,7 @@ public class IronforgedClanEventsPanel extends PluginPanel
     private void selectDay(LocalDate day)
     {
         selectedDay = day.equals(selectedDay) ? null : day;
+        weekStrip.select(selectedDay);
         updateEvents();
         // Queued after the rebuild above, so it scrolls the new list.
         SwingUtilities.invokeLater(() -> eventsScrollPane.getViewport().setViewPosition(new java.awt.Point(0, 0)));
@@ -1054,6 +1057,8 @@ public class IronforgedClanEventsPanel extends PluginPanel
 
             int maxEvents = config.maxEventsInPanel();
             List<ClanEvent> allEvents = eventsApiService.getCachedEvents();
+            interestedNow = EventReminders.parse(configManager.getConfiguration(
+                IronforgedClanEventsConfig.CONFIG_GROUP, EventReminders.CONFIG_KEY));
             LocalDate stripStart = LocalDate.now();
             if (selectedDay != null && (selectedDay.isBefore(stripStart) || allEvents.isEmpty()))
             {
@@ -1552,7 +1557,7 @@ public class IronforgedClanEventsPanel extends PluginPanel
         JLabel chevron = new JLabel("›");
         chevron.setFont(FontManager.getRunescapeSmallFont());
         chevron.setForeground(MUTED_TEXT);
-        if (isInterested(event))
+        if (interestedNow.contains(EventReminders.key(event)))
         {
             JPanel east = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
             east.setOpaque(false);

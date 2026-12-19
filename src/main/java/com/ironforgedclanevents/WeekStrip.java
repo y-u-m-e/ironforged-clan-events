@@ -46,12 +46,25 @@ final class WeekStrip extends JComponent
         addMouseListener(new MouseAdapter()
         {
             @Override
-            public void mouseClicked(MouseEvent e)
+            public void mousePressed(MouseEvent e)
             {
+                // Press, not click: a click is dropped when the mouse moves between press and
+                // release, which happens constantly when clicking quickly between days.
+                if (!javax.swing.SwingUtilities.isLeftMouseButton(e))
+                {
+                    return;
+                }
                 int day = e.getX() * DAYS / Math.max(1, getWidth());
                 onDayClicked.accept(first.plusDays(Math.max(0, Math.min(DAYS - 1, day))));
             }
         });
+    }
+
+    /** EDT. Outline {@code day} now, before the list rebuild catches up. */
+    void select(LocalDate day)
+    {
+        selected = day;
+        repaint();
     }
 
     /** EDT. Dot colours per day from {@code first} (one inner list per day), and the picked day or null. */
